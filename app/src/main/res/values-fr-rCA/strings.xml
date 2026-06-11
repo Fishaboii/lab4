@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Application Tâches</string>
+    <string name="type_here">Tapez ici</string>
+    <string name="urgent">Urgent</string>
+    <string name="add">Ajouter</string>
+    <string name="delete_title">Voulez-vous supprimer ceci ?</string>
+    <string name="delete_msg">La ligne sélectionnée est : </string>
+</resources>
