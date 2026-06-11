@@ -1,12 +1,14 @@
-package com.example.mainactivity;
 
+package com.example.mainactivity;
 
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,24 +34,28 @@ public class MainActivity extends AppCompatActivity {
         adapter = new TodoAdapter();
         listView.setAdapter(adapter);
 
-        // ADD BUTTON
+        // ✅ ADD BUTTON CLICK
         buttonAdd.setOnClickListener(v -> {
+
             String text = editText.getText().toString();
 
             if (!text.isEmpty()) {
-                list.add(new Todo(text, switchUrgent.isChecked()));
-                editText.setText("");
+                boolean urgent = switchUrgent.isChecked();
+
+                list.add(new Todo(text, urgent));
+
+                editText.setText(""); // clear input
                 adapter.notifyDataSetChanged();
             }
         });
 
-        // LONG CLICK DELETE
+        // ✅ LONG CLICK DELETE
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
 
-            new AlertDialog.Builder(this)
+            new AlertDialog.Builder(MainActivity.this)
                     .setTitle(getString(R.string.delete_title))
                     .setMessage(getString(R.string.delete_msg) + position)
-                    .setPositiveButton("Yes", (d, w) -> {
+                    .setPositiveButton("Yes", (dialog, which) -> {
                         list.remove(position);
                         adapter.notifyDataSetChanged();
                     })
@@ -60,7 +66,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // ✅ BaseAdapter
+    // ✅ ADAPTER CLASS
     class TodoAdapter extends BaseAdapter {
 
         @Override
@@ -102,3 +108,4 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 }
+

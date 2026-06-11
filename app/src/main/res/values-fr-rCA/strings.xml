@@ -1,8 +1,9 @@
+
 <resources>
-    <string name="app_name">Application Tâches</string>
-    <string name="type_here">Tapez ici</string>
+    <string name="app_name">Todo App</string>
+    <string name="type_here">Type Here</string>
     <string name="urgent">Urgent</string>
-    <string name="add">Ajouter</string>
-    <string name="delete_title">Voulez-vous supprimer ceci ?</string>
-    <string name="delete_msg">La ligne sélectionnée est : </string>
+    <string name="add">Add</string>
+    <string name="delete_title">Do you want to delete this?</string>
+    <string name="delete_msg">The selected row is: </string>
 </resources>
