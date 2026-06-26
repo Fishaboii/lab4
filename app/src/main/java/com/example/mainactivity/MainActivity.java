@@ -1,111 +1,70 @@
-
 package com.example.mainactivity;
 
-import android.app.AlertDialog;
-import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.AsyncTask;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
-
-import java.util.ArrayList;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends AppCompatActivity {
 
-    ListView listView;
-    EditText editText;
-    Switch switchUrgent;
-    Button buttonAdd;
-
-    ArrayList<Todo> list = new ArrayList<>();
-    TodoAdapter adapter;
+    ImageView catImage;
+    ProgressBar progressBar;
+    Bitmap currentBitmap;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        listView = findViewById(R.id.listView);
-        editText = findViewById(R.id.editText);
-        switchUrgent = findViewById(R.id.switchUrgent);
-        buttonAdd = findViewById(R.id.buttonAdd);
+        catImage = findViewById(R.id.catImage);
+        progressBar = findViewById(R.id.progressBar);
 
-        adapter = new TodoAdapter();
-        listView.setAdapter(adapter);
-
-        // ✅ ADD BUTTON CLICK
-        buttonAdd.setOnClickListener(v -> {
-
-            String text = editText.getText().toString();
-
-            if (!text.isEmpty()) {
-                boolean urgent = switchUrgent.isChecked();
-
-                list.add(new Todo(text, urgent));
-
-                editText.setText(""); // clear input
-                adapter.notifyDataSetChanged();
-            }
-        });
-
-        // ✅ LONG CLICK DELETE
-        listView.setOnItemLongClickListener((parent, view, position, id) -> {
-
-            new AlertDialog.Builder(MainActivity.this)
-                    .setTitle(getString(R.string.delete_title))
-                    .setMessage(getString(R.string.delete_msg) + position)
-                    .setPositiveButton("Yes", (dialog, which) -> {
-                        list.remove(position);
-                        adapter.notifyDataSetChanged();
-                    })
-                    .setNegativeButton("No", null)
-                    .show();
-
-            return true;
-        });
+        new CatImages().execute();
     }
 
-    // ✅ ADAPTER CLASS
-    class TodoAdapter extends BaseAdapter {
+    class CatImages extends AsyncTask<String, Integer, String> {
 
         @Override
-        public int getCount() {
-            return list.size();
-        }
+        protected String doInBackground(String... strings) {
 
-        @Override
-        public Object getItem(int position) {
-            return list.get(position);
-        }
+            while (true) {
+                try {
+                    URL url = new URL("https://cataas.com/cat");
+                    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(10000);
+                    connection.setReadTimeout(10000);
 
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
+                    InputStream inputStream = connection.getInputStream();
+                    Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
 
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
+                    currentBitmap = bitmap;
 
-            if (convertView == null) {
-                convertView = getLayoutInflater().inflate(R.layout.todo_item, parent, false);
+                    publishProgress(0);
+
+                    for (int i = 0; i < 100; i++) {
+                        publishProgress(i);
+                        Thread.sleep(50);
+                    }
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
+        }
 
-            TextView textView = convertView.findViewById(R.id.textTodo);
-            Todo todo = list.get(position);
+        @Override
+        protected void onProgressUpdate(Integer... values) {
+            progressBar.setProgress(values[0]);
 
-            textView.setText(todo.text);
-
-            if (todo.urgent) {
-                convertView.setBackgroundColor(Color.RED);
-                textView.setTextColor(Color.WHITE);
-            } else {
-                convertView.setBackgroundColor(Color.TRANSPARENT);
-                textView.setTextColor(Color.BLACK);
+            if (currentBitmap != null) {
+                catImage.setImageBitmap(currentBitmap);
             }
-
-            return convertView;
         }
     }
 }
-
