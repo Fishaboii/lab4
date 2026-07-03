@@ -1,25 +1,29 @@
-
 package com.example.mainactivity;
 
-import android.app.AlertDialog;
-import android.graphics.Color;
+import android.content.Intent;
+import android.os.AsyncTask;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
+import android.widget.FrameLayout;
+import android.widget.ListView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
-    ListView listView;
-    EditText editText;
-    Switch switchUrgent;
-    Button buttonAdd;
+    private ListView listView;
+    private CharacterAdapter adapter;
 
-    ArrayList<Todo> list = new ArrayList<>();
-    TodoAdapter adapter;
+    private ArrayList<com.example.mainactivity.Character> characters = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,85 +31,120 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         listView = findViewById(R.id.listView);
-        editText = findViewById(R.id.editText);
-        switchUrgent = findViewById(R.id.switchUrgent);
-        buttonAdd = findViewById(R.id.buttonAdd);
 
-        adapter = new TodoAdapter();
+        adapter = new CharacterAdapter(this, characters);
         listView.setAdapter(adapter);
 
-        // ✅ ADD BUTTON CLICK
-        buttonAdd.setOnClickListener(v -> {
+        listView.setOnItemClickListener((parent, view, position, id) -> {
 
-            String text = editText.getText().toString();
+            com.example.mainactivity.Character selectedCharacter = characters.get(position);
 
-            if (!text.isEmpty()) {
-                boolean urgent = switchUrgent.isChecked();
+            Bundle bundle = new Bundle();
+            bundle.putString("name", selectedCharacter.name);
+            bundle.putString("height", selectedCharacter.height);
+            bundle.putString("mass", selectedCharacter.mass);
+            bundle.putString("hair", selectedCharacter.hair);
 
-                list.add(new Todo(text, urgent));
+            FrameLayout frameLayout =
+                    findViewById(R.id.detailsFrame);
 
-                editText.setText(""); // clear input
-                adapter.notifyDataSetChanged();
+            if(frameLayout == null)
+            {
+                // Phone
+
+                Intent intent =
+                        new Intent(MainActivity.this,
+                                EmptyActivity.class);
+
+                intent.putExtras(bundle);
+
+                startActivity(intent);
+            }
+            else
+            {
+                // Tablet
+
+                DetailsFragment fragment =
+                        new DetailsFragment();
+
+                fragment.setArguments(bundle);
+
+                getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.detailsFrame,
+                                fragment)
+                        .commit();
             }
         });
 
-        // ✅ LONG CLICK DELETE
-        listView.setOnItemLongClickListener((parent, view, position, id) -> {
-
-            new AlertDialog.Builder(MainActivity.this)
-                    .setTitle(getString(R.string.delete_title))
-                    .setMessage(getString(R.string.delete_msg) + position)
-                    .setPositiveButton("Yes", (dialog, which) -> {
-                        list.remove(position);
-                        adapter.notifyDataSetChanged();
-                    })
-                    .setNegativeButton("No", null)
-                    .show();
-
-            return true;
-        });
+        new StarWarsTask().execute();
     }
 
-    // ✅ ADAPTER CLASS
-    class TodoAdapter extends BaseAdapter {
+    private class StarWarsTask extends AsyncTask<Void, Void, Void>
+    {
 
         @Override
-        public int getCount() {
-            return list.size();
-        }
+        protected Void doInBackground(Void... voids)
+        {
+            try
+            {
+                URL url = new URL(
+                        "https://swapi.dev/api/people/?format=json");
 
-        @Override
-        public Object getItem(int position) {
-            return list.get(position);
-        }
+                HttpURLConnection connection =
+                        (HttpURLConnection)
+                                url.openConnection();
 
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
+                InputStream inputStream =
+                        connection.getInputStream();
 
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
+                BufferedReader reader =
+                        new BufferedReader(
+                                new InputStreamReader(inputStream));
 
-            if (convertView == null) {
-                convertView = getLayoutInflater().inflate(R.layout.todo_item, parent, false);
+                StringBuilder response =
+                        new StringBuilder();
+
+                String line;
+
+                while((line = reader.readLine()) != null)
+                {
+                    response.append(line);
+                }
+
+                JSONObject object =
+                        new JSONObject(response.toString());
+
+                JSONArray results =
+                        object.getJSONArray("results");
+
+                for(int i = 0; i < results.length(); i++)
+                {
+                    JSONObject person =
+                            results.getJSONObject(i);
+
+                    characters.add(
+                            new Character(
+                                    person.getString("name"),
+                                    person.getString("height"),
+                                    person.getString("mass"),
+                                    person.getString("hair_color")
+                            )
+                    );
+                }
+            }
+            catch(Exception e)
+            {
+                e.printStackTrace();
             }
 
-            TextView textView = convertView.findViewById(R.id.textTodo);
-            Todo todo = list.get(position);
+            return null;
+        }
 
-            textView.setText(todo.text);
-
-            if (todo.urgent) {
-                convertView.setBackgroundColor(Color.RED);
-                textView.setTextColor(Color.WHITE);
-            } else {
-                convertView.setBackgroundColor(Color.TRANSPARENT);
-                textView.setTextColor(Color.BLACK);
-            }
-
-            return convertView;
+        @Override
+        protected void onPostExecute(Void unused)
+        {
+            adapter.notifyDataSetChanged();
         }
     }
 }
-

@@ -1,4 +1,4 @@
-package com.example.mainactivity;
+package com.example.lab7;
 
 import android.content.Context;
 
